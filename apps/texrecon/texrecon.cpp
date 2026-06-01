@@ -134,6 +134,28 @@ int main(int argc, char **argv) {
             }
             vector_to_file(conf.out_prefix + "_labeling.vec", labeling);
         }
+        /* Write face adjacency to file (CSR format). */
+        if (conf.write_intermediate_results) {
+            std::size_t const num_faces = graph.num_nodes();
+
+            std::vector<std::uint64_t> offsets(num_faces + 1);
+            std::vector<std::uint32_t> flat;
+            flat.reserve(graph.num_edges() * 2); // rough estimate; ok if graph is undirected
+
+            std::uint64_t cursor = 0;
+            for (std::size_t i = 0; i < num_faces; ++i) {
+                offsets[i] = cursor;
+                std::vector<std::size_t> const& nbrs = graph.get_adj_nodes(i);
+                for (std::size_t n : nbrs) {
+                    flat.push_back(static_cast<std::uint32_t>(n));
+                    ++cursor;
+                }
+            }
+            offsets[num_faces] = cursor;
+
+            vector_to_file(conf.out_prefix + "_adj_offsets.u64", offsets);
+            vector_to_file(conf.out_prefix + "_adj_flat.u32", flat);
+        }
     } else {
         std::cout << "Loading labeling from file... " << std::flush;
 
